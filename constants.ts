@@ -4,7 +4,7 @@ export const INITIAL_MONEY = 500;
 export const INITIAL_PROJECTS = 5;
 export const INITIAL_STAFF_COUNT = 5;
 
-export const TICK_RATE_MS = 5000; // 5 seconds per day
+export const TICK_RATE_MS = 12000; // 12 seconds per day (Slower game cycle)
 
 export const SALARY_PER_STAFF = 10;
 export const PROJECT_CONSUMPTION_PER_STAFF = 0.2; // Projects consumed per staff per day (overhead)

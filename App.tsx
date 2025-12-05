@@ -21,6 +21,7 @@ import { Facility } from './components/Facility';
 import { Button } from './components/Button';
 import { CorporateAI } from './components/CorporateAI';
 import { LogTerminal } from './components/LogTerminal';
+import { DayProgressBar } from './components/DayProgressBar';
 import { Euro, Users, Play, Pause, Bot, Calendar, Skull, Activity, Briefcase } from 'lucide-react';
 
 const randomInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1) + min);
@@ -46,9 +47,9 @@ const getInitialState = (): GameState => ({
 const App: React.FC = () => {
   // --- Game State ---
   const [gameState, setGameState] = useState<GameState>(getInitialState());
-
   const [isAIStudioOpen, setIsAIStudioOpen] = useState(false);
   const [generatedImages, setGeneratedImages] = useState<string[]>([]);
+  const [lastTickTime, setLastTickTime] = useState<number>(Date.now());
 
   // --- Game Logic: The Tick ---
   const handleTick = useCallback(() => {
@@ -186,6 +187,8 @@ const App: React.FC = () => {
          }
       }
 
+      setLastTickTime(Date.now()); // Reset tick timer for progress bar
+
       return {
         ...prev,
         day: currentDay,
@@ -203,6 +206,7 @@ const App: React.FC = () => {
   useEffect(() => {
     let timer: ReturnType<typeof setInterval>;
     if (gameState.hasStarted && !gameState.isPaused && !gameState.gameOver) {
+      setLastTickTime(Date.now()); // Sync progress bar on start/resume
       timer = setInterval(handleTick, gameState.gameSpeed);
     }
     return () => {
@@ -241,7 +245,13 @@ const App: React.FC = () => {
   };
 
   const restartGame = () => {
-    setGameState(getInitialState());
+    const initialState = getInitialState();
+    setGameState({
+        ...initialState,
+        hasStarted: true,
+        isPaused: false
+    });
+    setLastTickTime(Date.now());
     setGeneratedImages([]);
   };
 
@@ -258,71 +268,80 @@ const App: React.FC = () => {
         <div className="absolute inset-0 pointer-events-none z-50 crt-overlay mix-blend-overlay opacity-20"></div>
 
         {/* Header HUD */}
-        <header className="bg-slate-950/90 border-b border-cyan-900/30 p-4 flex justify-between items-center z-10 shadow-lg relative h-20 shrink-0">
-            {/* Logo */}
-            <div className="flex items-center gap-4">
-                <div className="relative group">
-                    <div className="w-10 h-10 bg-cyan-900/20 border border-cyan-500/50 flex items-center justify-center rounded-sm shadow-[0_0_15px_rgba(6,182,212,0.3)] group-hover:shadow-[0_0_25px_rgba(6,182,212,0.5)] transition-all">
-                        <Activity className="text-cyan-400" size={24} />
+        <div className="flex flex-col z-10 shadow-lg relative shrink-0">
+            <header className="bg-slate-950/90 border-b border-cyan-900/30 p-4 flex justify-between items-center h-20">
+                {/* Logo */}
+                <div className="flex items-center gap-4">
+                    <div className="relative group">
+                        <div className="w-10 h-10 bg-cyan-900/20 border border-cyan-500/50 flex items-center justify-center rounded-sm shadow-[0_0_15px_rgba(6,182,212,0.3)] group-hover:shadow-[0_0_25px_rgba(6,182,212,0.5)] transition-all">
+                            <Activity className="text-cyan-400" size={24} />
+                        </div>
+                        <div className="absolute -bottom-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
                     </div>
-                    <div className="absolute -bottom-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                    <div>
+                        <h1 className="text-2xl font-bold text-slate-100 tracking-widest font-mono uppercase leading-none">IBsolution<span className="text-cyan-400">2026</span></h1>
+                        <span className="text-[10px] text-cyan-700 font-mono tracking-[0.3em] uppercase">Corporate ResourceOS v9.2</span>
+                    </div>
                 </div>
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-100 tracking-widest font-mono uppercase leading-none">IBsolution<span className="text-cyan-400">2026</span></h1>
-                    <span className="text-[10px] text-cyan-700 font-mono tracking-[0.3em] uppercase">Corporate ResourceOS v9.2</span>
-                </div>
-            </div>
 
-            {/* Central Stats Panel */}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2">
-                 <div className="bg-slate-900/80 border border-slate-700/50 px-6 py-2 rounded-sm flex items-center gap-8 shadow-inner shadow-black/50 backdrop-blur-md">
-                    {/* Budget */}
-                    <div className="flex flex-col items-center">
-                         <span className="text-[9px] text-slate-500 uppercase tracking-widest mb-0.5 font-bold">Budget</span>
-                         <div className={`flex items-center gap-2 font-mono text-xl font-bold drop-shadow-md ${getStatusColor(gameState.money, 'money')}`}>
-                            <Euro size={18} />
-                            <span>{Math.floor(gameState.money)}</span>
+                {/* Central Stats Panel */}
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2">
+                    <div className="bg-slate-900/80 border border-slate-700/50 px-6 py-2 rounded-sm flex items-center gap-8 shadow-inner shadow-black/50 backdrop-blur-md">
+                        {/* Budget */}
+                        <div className="flex flex-col items-center">
+                            <span className="text-[9px] text-slate-500 uppercase tracking-widest mb-0.5 font-bold">Budget</span>
+                            <div className={`flex items-center gap-2 font-mono text-xl font-bold drop-shadow-md ${getStatusColor(gameState.money, 'money')}`}>
+                                <Euro size={18} />
+                                <span>{Math.floor(gameState.money)}</span>
+                            </div>
+                        </div>
+                        <div className="w-px h-8 bg-slate-800"></div>
+                        
+                        {/* Projects */}
+                        <div className="flex flex-col items-center">
+                            <span className="text-[9px] text-slate-500 uppercase tracking-widest mb-0.5 font-bold">Projekte</span>
+                            <div className={`flex items-center gap-2 font-mono text-xl font-bold drop-shadow-md ${getStatusColor(gameState.projects, 'projects')}`}>
+                                <Briefcase size={18} />
+                                <span>{Math.floor(gameState.projects)}</span>
+                            </div>
+                        </div>
+                        <div className="w-px h-8 bg-slate-800"></div>
+                        
+                        {/* Staff */}
+                        <div className="flex flex-col items-center">
+                            <span className="text-[9px] text-slate-500 uppercase tracking-widest mb-0.5 font-bold">Staff</span>
+                            <div className={`flex items-center gap-2 font-mono text-xl font-bold drop-shadow-md ${getStatusColor(gameState.staff.length, 'staff')}`}>
+                                <Users size={18} />
+                                <span>{gameState.staff.length}</span>
+                            </div>
                         </div>
                     </div>
-                    <div className="w-px h-8 bg-slate-800"></div>
+                </div>
+                
+                {/* Controls */}
+                <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3 font-mono text-cyan-500 bg-cyan-950/20 px-4 py-2 rounded-sm border border-cyan-900/50">
+                        <Calendar size={16} />
+                        <span className="font-bold tracking-wider">TAG {gameState.day}</span>
+                    </div>
                     
-                    {/* Projects */}
-                    <div className="flex flex-col items-center">
-                         <span className="text-[9px] text-slate-500 uppercase tracking-widest mb-0.5 font-bold">Projekte</span>
-                         <div className={`flex items-center gap-2 font-mono text-xl font-bold drop-shadow-md ${getStatusColor(gameState.projects, 'projects')}`}>
-                            <Briefcase size={18} />
-                            <span>{Math.floor(gameState.projects)}</span>
-                        </div>
-                    </div>
-                    <div className="w-px h-8 bg-slate-800"></div>
+                    <Button onClick={() => setIsAIStudioOpen(true)} variant="secondary" className="px-4 border-purple-500/50 hover:border-purple-400">
+                        <Bot size={16} /> <span className="hidden xl:inline">AI Berater</span>
+                    </Button>
                     
-                    {/* Staff */}
-                    <div className="flex flex-col items-center">
-                         <span className="text-[9px] text-slate-500 uppercase tracking-widest mb-0.5 font-bold">Staff</span>
-                         <div className={`flex items-center gap-2 font-mono text-xl font-bold drop-shadow-md ${getStatusColor(gameState.staff.length, 'staff')}`}>
-                            <Users size={18} />
-                            <span>{gameState.staff.length}</span>
-                        </div>
-                    </div>
-                 </div>
-            </div>
+                    <Button onClick={togglePause} variant={gameState.isPaused ? "success" : "neutral"} className={`w-36 border-slate-600 ${gameState.isPaused && gameState.hasStarted ? 'animate-pulse' : ''}`}>
+                        {gameState.isPaused ? <><Play size={16} /> {gameState.hasStarted ? "FORTSETZEN" : "STARTEN"}</> : <><Pause size={16} /> PAUSE</>}
+                    </Button>
+                </div>
+            </header>
             
-            {/* Controls */}
-            <div className="flex items-center gap-4">
-                 <div className="flex items-center gap-3 font-mono text-cyan-500 bg-cyan-950/20 px-4 py-2 rounded-sm border border-cyan-900/50">
-                    <Calendar size={16} />
-                    <span className="font-bold tracking-wider">TAG {gameState.day}</span>
-                 </div>
-                 
-                 <Button onClick={() => setIsAIStudioOpen(true)} variant="secondary" className="px-4 border-purple-500/50 hover:border-purple-400">
-                    <Bot size={16} /> <span className="hidden xl:inline">AI Berater</span>
-                 </Button>
-                 
-                 <Button onClick={togglePause} variant={gameState.isPaused ? "success" : "neutral"} className={`w-36 border-slate-600 ${gameState.isPaused && gameState.hasStarted ? 'animate-pulse' : ''}`}>
-                    {gameState.isPaused ? <><Play size={16} /> {gameState.hasStarted ? "FORTSETZEN" : "STARTEN"}</> : <><Pause size={16} /> PAUSE</>}
-                 </Button>
-            </div>
-        </header>
+            {/* Visual Day Progress Bar */}
+            <DayProgressBar 
+                duration={gameState.gameSpeed} 
+                startTime={lastTickTime} 
+                isActive={!gameState.isPaused && gameState.hasStarted && !gameState.gameOver} 
+            />
+        </div>
 
         {/* Main Grid Layout - Fixed Grid Structure */}
         <main className="flex-1 p-4 grid grid-cols-3 grid-rows-2 gap-4 relative z-0 min-h-0 w-full">
